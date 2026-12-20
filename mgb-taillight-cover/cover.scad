@@ -3,19 +3,23 @@
 // held by a second nut on each stud.
 // Coordinates: X across, Y up, Z out from the boot panel.
 // Origin = midpoint between the two lower studs, at the panel surface.
-// ALL DIMENSIONS BELOW ARE ESTIMATES FROM PHOTOS - replace with measurements.
+// Dimensions: owner's measurements where marked, otherwise taken from a 600 dpi
+// flatbed scan of the lamp back (lamp is bent, so values are normalised to be
+// symmetric about the centreline). Symmetric, so one part fits both sides.
 
 /* [Studs] */
 stud_pair_spacing = 69;   // centre-to-centre of the two lower studs (measured)
-top_stud_y        = 176;  // height of the upper stud above the lower pair
+top_stud_y        = 189;  // height of the upper stud above the lower pair (scan, +/-5: CHECK)
 top_stud_x        = 0;    // sideways offset of the upper stud from centre
 stud_hole_d       = 5.4;  // clearance for 4.8 mm (3/16") stud (measured)
 stud_slot         = 3;    // extra slot length for tolerance
 standoff          = 6;    // height of existing nut + washer (+ P-clip) the ear sits on
 
 /* [Cavity] */
-cavity_w        = 90;   // inside width
-cavity_x_offset = 10;   // shift cavity towards the wiring side (+X)
+cavity_w        = 90;   // inside width at the bottom (lamp back plate is ~90 wide)
+cavity_top_w    = 60;   // inside width of the rounded top (tapers like the lamp)
+cavity_x_offset = 0;    // sideways shift of the cavity
+// for reference: bulb holders are 32 dia, centred 60 and 146 above the lower studs
 stud_gap        = 13;   // gap between stud centres and the box wall (spanner room)
 depth           = 64;   // inside depth: 56 mm measured protrusion + 8 mm clearance
 corner_r        = 14;
@@ -44,9 +48,10 @@ x0 = cavity_x_offset - cavity_w/2;
 x1 = cavity_x_offset + cavity_w/2;
 
 module outline(grow=0) {
-    offset(r=grow) hull()
-        for (x=[x0+corner_r, x1-corner_r], y=[y0+corner_r, y1-corner_r])
-            translate([x,y]) circle(corner_r);
+    offset(r=grow) hull() {
+        for (x=[x0+corner_r, x1-corner_r]) translate([x, y0+corner_r]) circle(corner_r);
+        translate([cavity_x_offset, y1-cavity_top_w/2]) circle(d=cavity_top_w);
+    }
 }
 
 module shell() {
