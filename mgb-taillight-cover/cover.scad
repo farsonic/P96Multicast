@@ -51,6 +51,15 @@ well_wall    = 1.6;
 column_d     = 12;  // slim column under the well that bears on the existing nut
 thread_above = 8;   // thread left showing in the well for washer + nut
 
+/* [Vents in the lid] */
+vents        = true;
+vent_w       = 3;     // slot width (narrow enough to keep luggage out)
+vent_len     = 20;
+vent_pitch   = 6;
+vent_n       = 3;     // slots per group; two groups, one each side of centre
+vent_gap     = 9;     // gap between the two groups
+vent_y       = 115;   // centre of the slots above the lower studs (between the bulbs)
+
 /* [Harness slot, bottom wall] */
 notch_x = -15;  // slot centre, sideways from the midpoint of the lower studs
 notch_w = 18;
@@ -91,6 +100,11 @@ module shell() {
     difference() {
         body(wall, rim_gap, depth+lid_t);
         body(0, -1, depth);
+        // vent slots
+        if (vents) for (sx=[-1,1], i=[0:vent_n-1])
+            translate([sx*(vent_gap/2 + vent_w/2 + i*vent_pitch), vent_y, depth-12])
+                hull() for (dy=[-1,1]) translate([0, dy*(vent_len-vent_w)/2, 0])
+                    cylinder(d=vent_w, h=30, $fn=16);
         // harness slot in bottom wall
         translate([notch_x-notch_w/2, y0-wall-1, -1]) cube([notch_w, wall+2, notch_h+1]);
         translate([notch_x, y0+1, notch_h]) rotate([90,0,0]) cylinder(d=notch_w, h=wall+2);
