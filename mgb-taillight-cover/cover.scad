@@ -29,8 +29,8 @@ ear_t    = 4;
 ear_r    = 10;
 
 /* [Harness notch] */
-// slot in the outboard (-X) side wall, open to the rim so the cover drops over the wiring
-notch_y = 30;   // height of slot centre above the lower studs
+// slot in the bottom wall, open to the rim so the cover drops over the wiring
+notch_x = 0;    // slot centre, sideways from the midpoint of the lower studs
 notch_w = 18;
 notch_h = 16;
 
@@ -60,9 +60,9 @@ module shell() {
             translate([0,0,-1]) linear_extrude(depth-chamfer+1) outline(0);
             translate([0,0,depth-0.01]) linear_extrude(0.01) outline(-chamfer);
         }
-        // harness slot in outboard side wall
-        translate([x0-wall-1, notch_y-notch_w/2, -1]) cube([wall+2, notch_w, notch_h+1]);
-        translate([x0-wall-1, notch_y, notch_h]) rotate([0,90,0]) cylinder(d=notch_w, h=wall+2);
+        // harness slot in bottom wall
+        translate([notch_x-notch_w/2, y0-wall-1, -1]) cube([notch_w, wall+2, notch_h+1]);
+        translate([notch_x, y0+1, notch_h]) rotate([90,0,0]) cylinder(d=notch_w, h=wall+2);
     }
 }
 
