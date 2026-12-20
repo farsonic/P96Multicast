@@ -23,6 +23,11 @@ cavity_x_offset = 0;    // sideways shift of the cavity
 stud_gap        = 13;   // gap between stud centres and the box wall (spanner room)
 depth           = 64;   // inside depth: 56 mm measured protrusion + 8 mm clearance
 corner_r        = 14;
+// The bulb holders lean ~28 deg towards the top of the lamp, so the upper holder's
+// rubber boot overhangs the top stud. The top of the cover steps out over the stud
+// above this height to make room for it.
+bulge_z0        = 25;   // height above the panel where the top starts leaning out
+bulge           = 30;   // how far the top leans out past the top stud (45 deg ramp)
 
 /* [Shell] */
 wall     = 2.4;
@@ -54,17 +59,32 @@ module outline(grow=0) {
     }
 }
 
+yc = y1 - cavity_top_w/2;         // centre of the rounded top
+
+module stadium(grow=0) {
+    hull() for (dy=[0, bulge]) translate([cavity_x_offset, yc+dy]) circle(d=cavity_top_w+2*grow);
+}
+
+// body volume: main prism plus the leaning top, with a chamfered lid edge.
+// grow = sideways growth, zb = bottom z, zt = top z, zs = z where the lean starts
+module body(grow, zb, zt, zs, ch) {
+    // main prism
+    hull() {
+        translate([0,0,zb]) linear_extrude(zt-ch-zb) outline(grow);
+        translate([0,0,zt-0.01]) linear_extrude(0.01) outline(grow-ch);
+    }
+    // leaning top
+    hull() {
+        translate([cavity_x_offset, yc, zs]) cylinder(d=cavity_top_w+2*grow, h=0.01);
+        translate([0,0,zs+bulge]) linear_extrude(zt-ch-zs-bulge) stadium(grow);
+        translate([0,0,zt-0.01]) linear_extrude(0.01) offset(delta=-ch) stadium(grow);
+    }
+}
+
 module shell() {
-    ztop = depth + lid_t;
     difference() {
-        hull() {
-            translate([0,0,rim_gap]) linear_extrude(ztop-chamfer-rim_gap) outline(wall);
-            translate([0,0,ztop-0.01]) linear_extrude(0.01) outline(wall-chamfer);
-        }
-        hull() {
-            translate([0,0,-1]) linear_extrude(depth-chamfer+1) outline(0);
-            translate([0,0,depth-0.01]) linear_extrude(0.01) outline(-chamfer);
-        }
+        body(wall, rim_gap, depth+lid_t, bulge_z0-wall, chamfer);
+        body(0, -1, depth, bulge_z0, chamfer);
         // harness slot in bottom wall
         translate([notch_x-notch_w/2, y0-wall-1, -1]) cube([notch_w, wall+2, notch_h+1]);
         translate([notch_x, y0+1, notch_h]) rotate([90,0,0]) cylinder(d=notch_w, h=wall+2);
@@ -72,9 +92,9 @@ module shell() {
 }
 
 // ear: plate at stud, gusseted back to the wall. dir = +1 wall is above stud, -1 below
-module ear(sx, sy, dir) {
+module ear(sx, sy, dir, zmax=1000) {
     wy = dir > 0 ? y0 - wall : y1 + wall;   // outer wall face
-    reach = abs(wy - sy) + ear_r;
+    reach = min(abs(wy - sy) + ear_r, zmax - standoff - ear_t);
     difference() {
         hull() {
             translate([sx, sy, standoff]) cylinder(r=ear_r, h=ear_t);
@@ -84,8 +104,8 @@ module ear(sx, sy, dir) {
         hull() for (d=[-stud_slot/2, stud_slot/2])
             translate([sx, sy+d, standoff-1]) cylinder(d=stud_hole_d, h=ear_t+2);
         // nut / socket clearance above the ear
-        translate([sx, sy, standoff+ear_t]) cylinder(d=17, h=reach+10);
-        translate([sx-8.5, sy - (dir>0?20:0), standoff+ear_t]) cube([17, 20, reach+10]);
+        translate([sx, sy, standoff+ear_t]) cylinder(d=17, h=min(reach+10, zmax-standoff-ear_t));
+        translate([sx-8.5, sy - (dir>0?20:0), standoff+ear_t]) cube([17, 20, min(reach+10, zmax-standoff-ear_t)]);
     }
 }
 
@@ -93,7 +113,7 @@ module cover() {
     shell();
     ear(-stud_pair_spacing/2, 0, 1);
     ear( stud_pair_spacing/2, 0, 1);
-    ear(top_stud_x, top_stud_y, -1);
+    ear(top_stud_x, top_stud_y, -1, bulge_z0-wall);
 }
 
 if (mirror_for_other_side) mirror([1,0,0]) cover(); else cover();
