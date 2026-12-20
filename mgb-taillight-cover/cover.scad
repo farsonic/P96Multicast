@@ -17,7 +17,7 @@ standoff          = 6;    // height of existing nut + washer (+ P-clip) the ear 
 cavity_w        = 90;   // inside width
 cavity_x_offset = 10;   // shift cavity towards the wiring side (+X)
 stud_gap        = 13;   // gap between stud centres and the box wall (spanner room)
-depth           = 75;   // inside depth from panel to underside of lid
+depth           = 64;   // inside depth: 56 mm measured protrusion + 8 mm clearance
 corner_r        = 14;
 
 /* [Shell] */
