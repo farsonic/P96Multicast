@@ -9,7 +9,7 @@
 
 /* [Studs] */
 stud_pair_spacing = 69;   // centre-to-centre of the two lower studs (measured)
-top_stud_y        = 189;  // height of the upper stud above the lower pair (scan, +/-5: CHECK)
+top_stud_y        = 190;  // height of the upper stud above the lower pair (measured ~19 cm)
 top_stud_x        = 0;    // sideways offset of the upper stud from centre
 stud_hole_d       = 5.4;  // clearance for 4.8 mm (3/16") stud (measured)
 stud_slot         = 3;    // extra slot length for tolerance
