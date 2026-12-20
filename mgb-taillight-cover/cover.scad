@@ -27,10 +27,15 @@ standoff          = 6;    // height of existing nut + washer (+ P-clip) the cove
 stud_spare        = 21;   // thread showing past the existing nut (measured)
 
 /* [Cavity] */
-cavity_w    = 90;   // inside width at the bottom (lamp back plate is ~90 wide)
 below_studs = 25;   // how far the cover extends below the lower studs (lamp plate: ~50)
-apex_past   = 16;   // inside point of the cover sits this far above the top stud
-taper_exp   = 4;    // taper fullness: higher = fuller sides, blunter point
+top_past    = 10.5; // inside of the flat top sits this far above the top stud
+// Inner half-width of the cover at heights above the lower studs. Measured from a
+// photo of the fit-test template lying on the lamp: follows the lamp's flat back
+// plate, which is full width most of the way up and ends in a blunt, flat top.
+profile = [[88, 45.5], [132, 41], [155, 37], [177, 31]];
+top_hw      = 15;   // half-width of the flat top
+top_r       = 5;    // corner radius of the flat top
+side_r      = 20;   // blend radius along the sides
 depth      = 64;   // inside depth: 56 mm measured protrusion + 8 mm clearance
 corner_r   = 12;
 // for reference: bulb holders are 32 dia, centred 60 and 146 above the lower studs,
@@ -41,7 +46,7 @@ wall     = 2.0;
 lid_t    = 2.0;
 // the sides curve inwards towards the lid (domed), which saves material and
 // leaves no hard edge for luggage to catch on
-dome_inset = 22;   // how far the sides have come in by the time they reach the lid (0 = straight box)
+dome_inset = 14;   // how far the sides have come in by the time they reach the lid (0 = straight box)
 dome_exp   = 2.5;  // curve shape: 2 = elliptical, higher = stays upright longer
 rim_gap  = 1.5;  // walls stop this far short of the panel (foam strip / uneven panel)
 
@@ -73,18 +78,16 @@ notch_h = 16;
 $fn = 64;
 
 y0     = -below_studs;             // inner bottom edge
-y_apex = top_stud_y + apex_past;   // inner point
+y_top = top_stud_y + top_past;     // inner top edge
 well_floor = standoff + stud_spare - thread_above;   // top surface the nut clamps on
 
-// inner outline: lamp profile, tapering from the bottom corners to a point
-function hw(y) = cavity_w/2 * (1 - pow((y-y0)/(y_apex-y0), taper_exp));
+// inner outline: hull of blending circles through the measured profile
 module outline(grow=0) {
-    n = 60;
-    right = [for (i=[0:n]) let(y = y0+corner_r + (y_apex-y0-corner_r)*i/n) [hw(y), y]];
-    left  = [for (i=[n:-1:0]) let(y = y0+corner_r + (y_apex-y0-corner_r)*i/n) [-hw(y), y]];
-    offset(r=grow) union() {
-        polygon(concat(right, left));
-        hull() for (x=[-1,1]) translate([x*(hw(y0+corner_r)-corner_r), y0+corner_r]) circle(corner_r);
+    bw = profile[0][1];
+    offset(r=grow) hull() for (sx=[-1,1]) {
+        translate([sx*(bw-corner_r), y0+corner_r]) circle(corner_r);
+        for (p=profile) translate([sx*(p[1]-side_r), p[0]]) circle(side_r);
+        translate([sx*(top_hw-top_r), y_top-top_r]) circle(top_r);
     }
 }
 
@@ -109,7 +112,11 @@ module envelope(shrink=0) {
         polygon([[-200,-50], [400,-50], [400,zt], [ramp_top_y,zt],
                  [ramp_top_y-(zt-zl),zl], [-200,zl]]);
 }
-module outer() { intersection() { body(wall, rim_gap, depth+lid_t); envelope(0); } }
+module outer() {
+    intersection() { body(wall, rim_gap, depth+lid_t); envelope(0); }
+    // full-height round boss at the nose so the top nut well is never broken open
+    translate([0, top_stud_y, rim_gap]) cylinder(d=well_d+2*well_wall, h=depth+lid_t-rim_gap);
+}
 module inner() { intersection() { body(0, -1, depth); envelope(lid_t); } }
 
 module shell() {
