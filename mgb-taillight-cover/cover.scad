@@ -51,6 +51,11 @@ well_wall    = 1.6;
 column_d     = 12;  // slim column under the well that bears on the existing nut
 thread_above = 8;   // thread left showing in the well for washer + nut
 
+/* [Lowered bottom end] */
+// below the lower bulb holder there are only wires, so the lid ramps down there
+low_depth  = 30;   // outside height of the lowered end (0 or >= depth to disable)
+ramp_top_y = 40;   // full height above this point (lower holder base starts ~47)
+
 /* [Vents in the lid] */
 vents        = true;
 vent_w       = 3;     // slot width (narrow enough to keep luggage out)
@@ -96,10 +101,21 @@ module body(grow, zb, zt) {
     }
 }
 
+// height envelope: full depth at the top, 45 degree ramp down to low_depth at the bottom
+module envelope(shrink=0) {
+    zt = depth + lid_t;
+    zl = (low_depth > 0 && low_depth < zt) ? low_depth : zt;
+    rotate([90,0,90]) linear_extrude(300, center=true) offset(delta=-shrink)
+        polygon([[-200,-50], [400,-50], [400,zt], [ramp_top_y,zt],
+                 [ramp_top_y-(zt-zl),zl], [-200,zl]]);
+}
+module outer() { intersection() { body(wall, rim_gap, depth+lid_t); envelope(0); } }
+module inner() { intersection() { body(0, -1, depth); envelope(lid_t); } }
+
 module shell() {
     difference() {
-        body(wall, rim_gap, depth+lid_t);
-        body(0, -1, depth);
+        outer();
+        inner();
         // vent slots
         if (vents) for (sx=[-1,1], i=[0:vent_n-1])
             translate([sx*(vent_gap/2 + vent_w/2 + i*vent_pitch), vent_y, depth-12])
@@ -133,7 +149,7 @@ module cover() {
             shell();
             intersection() {
                 union() for (p=studs) post(p);
-                body(wall, rim_gap, depth+lid_t);
+                outer();
             }
         }
         for (p=studs) post_cuts(p);
