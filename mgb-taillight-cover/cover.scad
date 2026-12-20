@@ -6,10 +6,10 @@
 // ALL DIMENSIONS BELOW ARE ESTIMATES FROM PHOTOS - replace with measurements.
 
 /* [Studs] */
-stud_pair_spacing = 64;   // centre-to-centre of the two lower studs
+stud_pair_spacing = 69;   // centre-to-centre of the two lower studs (measured)
 top_stud_y        = 176;  // height of the upper stud above the lower pair
 top_stud_x        = 0;    // sideways offset of the upper stud from centre
-stud_hole_d       = 5.6;  // clearance for 10-32 UNF (3/16") stud
+stud_hole_d       = 5.4;  // clearance for 4.8 mm (3/16") stud (measured)
 stud_slot         = 3;    // extra slot length for tolerance
 standoff          = 6;    // height of existing nut + washer (+ P-clip) the ear sits on
 
@@ -29,7 +29,8 @@ ear_t    = 4;
 ear_r    = 10;
 
 /* [Harness notch] */
-notch_x = -5;   // position along bottom wall
+// slot in the outboard (-X) side wall, open to the rim so the cover drops over the wiring
+notch_y = 30;   // height of slot centre above the lower studs
 notch_w = 18;
 notch_h = 16;
 
@@ -59,9 +60,9 @@ module shell() {
             translate([0,0,-1]) linear_extrude(depth-chamfer+1) outline(0);
             translate([0,0,depth-0.01]) linear_extrude(0.01) outline(-chamfer);
         }
-        // harness notch in bottom wall
-        translate([notch_x-notch_w/2, y0-wall-1, -1]) cube([notch_w, wall+2, notch_h+1]);
-        translate([notch_x, y0+1, notch_h]) rotate([90,0,0]) cylinder(d=notch_w, h=wall+2);
+        // harness slot in outboard side wall
+        translate([x0-wall-1, notch_y-notch_w/2, -1]) cube([wall+2, notch_w, notch_h+1]);
+        translate([x0-wall-1, notch_y, notch_h]) rotate([0,90,0]) cylinder(d=notch_w, h=wall+2);
     }
 }
 
