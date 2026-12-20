@@ -37,14 +37,18 @@ corner_r   = 12;
 // leaning towards the pointed end
 
 /* [Shell] */
-wall     = 2.4;
-lid_t    = 2.4;
-chamfer  = 5;    // softened outer edge so luggage slides off
+wall     = 2.0;
+lid_t    = 2.0;
+// the sides curve inwards towards the lid (domed), which saves material and
+// leaves no hard edge for luggage to catch on
+dome_inset = 22;   // how far the sides have come in by the time they reach the lid (0 = straight box)
+dome_exp   = 2.5;  // curve shape: 2 = elliptical, higher = stays upright longer
 rim_gap  = 1.5;  // walls stop this far short of the panel (foam strip / uneven panel)
 
 /* [Stud nut wells] */
 well_d       = 17;  // inside diameter: 3/8" AF deep socket (~13.5 OD) + slot travel
-well_wall    = 2;
+well_wall    = 1.6;
+column_d     = 12;  // slim column under the well that bears on the existing nut
 thread_above = 8;   // thread left showing in the well for washer + nut
 
 /* [Harness slot, bottom wall] */
@@ -72,17 +76,21 @@ module outline(grow=0) {
 
 studs = [[-stud_pair_spacing/2, 0], [stud_pair_spacing/2, 0], [0, top_stud_y]];
 
+// domed body: stack of outline slices that shrink towards the top
+function inset(t) = dome_inset * (1 - pow(1 - pow(t, dome_exp), 1/dome_exp));
+module body(grow, zb, zt) {
+    n = 24;
+    for (i=[0:n-1]) hull() for (j=[i, i+1]) {
+        t = j/n;
+        translate([0, 0, zb + (zt-zb)*t - (j==n ? 0.01 : 0)])
+            linear_extrude(0.01) outline(grow - inset(t));
+    }
+}
+
 module shell() {
-    ztop = depth + lid_t;
     difference() {
-        hull() {
-            translate([0,0,rim_gap]) linear_extrude(ztop-chamfer-rim_gap) outline(wall);
-            translate([0,0,ztop-0.01]) linear_extrude(0.01) outline(wall-chamfer);
-        }
-        hull() {
-            translate([0,0,-1]) linear_extrude(depth-chamfer+1) outline(0);
-            translate([0,0,depth-0.01]) linear_extrude(0.01) outline(-chamfer);
-        }
+        body(wall, rim_gap, depth+lid_t);
+        body(0, -1, depth);
         // harness slot in bottom wall
         translate([notch_x-notch_w/2, y0-wall-1, -1]) cube([notch_w, wall+2, notch_h+1]);
         translate([notch_x, y0+1, notch_h]) rotate([90,0,0]) cylinder(d=notch_w, h=wall+2);
@@ -91,8 +99,13 @@ module shell() {
 
 // stud post: column that sits on the existing nut, with a nut well down from the lid
 module post(p) {
-    translate([p[0], p[1], standoff])
-        cylinder(d=well_d+2*well_wall, h=depth+lid_t-standoff-0.01);
+    od = well_d + 2*well_wall;
+    flare = (od - column_d)/2;              // 45 degree flare from column to well tube
+    translate([p[0], p[1], standoff]) {
+        cylinder(d=column_d, h=well_floor-standoff);
+        translate([0,0,well_floor-standoff-flare]) cylinder(d1=column_d, d2=od, h=flare);
+        translate([0,0,well_floor-standoff]) cylinder(d=od, h=depth+lid_t-well_floor-0.01);
+    }
 }
 module post_cuts(p) {
     hull() for (d=[-stud_slot/2, stud_slot/2])
@@ -106,7 +119,7 @@ module cover() {
             shell();
             intersection() {
                 union() for (p=studs) post(p);
-                linear_extrude(depth+lid_t) outline(wall);
+                body(wall, rim_gap, depth+lid_t);
             }
         }
         for (p=studs) post_cuts(p);
