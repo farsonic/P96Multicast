@@ -1,0 +1,93 @@
+// MGB rear lamp (Lucas L.676) boot-side protective cover
+// Sits over the three lamp studs inside the boot, on top of the existing nuts,
+// held by a second nut on each stud.
+// Coordinates: X across, Y up, Z out from the boot panel.
+// Origin = midpoint between the two lower studs, at the panel surface.
+// ALL DIMENSIONS BELOW ARE ESTIMATES FROM PHOTOS - replace with measurements.
+
+/* [Studs] */
+stud_pair_spacing = 64;   // centre-to-centre of the two lower studs
+top_stud_y        = 176;  // height of the upper stud above the lower pair
+top_stud_x        = 0;    // sideways offset of the upper stud from centre
+stud_hole_d       = 5.6;  // clearance for 10-32 UNF (3/16") stud
+stud_slot         = 3;    // extra slot length for tolerance
+standoff          = 6;    // height of existing nut + washer (+ P-clip) the ear sits on
+
+/* [Cavity] */
+cavity_w        = 90;   // inside width
+cavity_x_offset = 10;   // shift cavity towards the wiring side (+X)
+stud_gap        = 13;   // gap between stud centres and the box wall (spanner room)
+depth           = 75;   // inside depth from panel to underside of lid
+corner_r        = 14;
+
+/* [Shell] */
+wall     = 2.4;
+lid_t    = 2.4;
+chamfer  = 6;    // softened outer edge so luggage slides off
+rim_gap  = 1.5;  // walls stop this far short of the panel (foam strip / uneven panel)
+ear_t    = 4;
+ear_r    = 10;
+
+/* [Harness notch] */
+notch_x = -5;   // position along bottom wall
+notch_w = 18;
+notch_h = 16;
+
+/* [Other] */
+mirror_for_other_side = false;
+$fn = 64;
+
+y0 = stud_gap;                    // inner bottom edge
+y1 = top_stud_y - stud_gap;       // inner top edge
+x0 = cavity_x_offset - cavity_w/2;
+x1 = cavity_x_offset + cavity_w/2;
+
+module outline(grow=0) {
+    offset(r=grow) hull()
+        for (x=[x0+corner_r, x1-corner_r], y=[y0+corner_r, y1-corner_r])
+            translate([x,y]) circle(corner_r);
+}
+
+module shell() {
+    ztop = depth + lid_t;
+    difference() {
+        hull() {
+            translate([0,0,rim_gap]) linear_extrude(ztop-chamfer-rim_gap) outline(wall);
+            translate([0,0,ztop-0.01]) linear_extrude(0.01) outline(wall-chamfer);
+        }
+        hull() {
+            translate([0,0,-1]) linear_extrude(depth-chamfer+1) outline(0);
+            translate([0,0,depth-0.01]) linear_extrude(0.01) outline(-chamfer);
+        }
+        // harness notch in bottom wall
+        translate([notch_x-notch_w/2, y0-wall-1, -1]) cube([notch_w, wall+2, notch_h+1]);
+        translate([notch_x, y0+1, notch_h]) rotate([90,0,0]) cylinder(d=notch_w, h=wall+2);
+    }
+}
+
+// ear: plate at stud, gusseted back to the wall. dir = +1 wall is above stud, -1 below
+module ear(sx, sy, dir) {
+    wy = dir > 0 ? y0 - wall : y1 + wall;   // outer wall face
+    reach = abs(wy - sy) + ear_r;
+    difference() {
+        hull() {
+            translate([sx, sy, standoff]) cylinder(r=ear_r, h=ear_t);
+            translate([sx-ear_r, wy - (dir>0?0:0.1), standoff]) cube([2*ear_r, 0.1, ear_t + reach]);
+        }
+        // stud slot
+        hull() for (d=[-stud_slot/2, stud_slot/2])
+            translate([sx, sy+d, standoff-1]) cylinder(d=stud_hole_d, h=ear_t+2);
+        // nut / socket clearance above the ear
+        translate([sx, sy, standoff+ear_t]) cylinder(d=17, h=reach+10);
+        translate([sx-8.5, sy - (dir>0?20:0), standoff+ear_t]) cube([17, 20, reach+10]);
+    }
+}
+
+module cover() {
+    shell();
+    ear(-stud_pair_spacing/2, 0, 1);
+    ear( stud_pair_spacing/2, 0, 1);
+    ear(top_stud_x, top_stud_y, -1);
+}
+
+if (mirror_for_other_side) mirror([1,0,0]) cover(); else cover();
