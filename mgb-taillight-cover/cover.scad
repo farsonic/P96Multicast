@@ -4,8 +4,8 @@
 // and is held by a second nut on each stud:
 // all three studs are inside the cover; each nut goes down a well in the lid and
 // is tightened with a deep socket / nut driver.
-// The outline follows the lamp's own profile: widest at the bottom, tapering all
-// the way up to a point.
+// The outline follows the lamp's flat back plate: full width most of the way up,
+// ending in a blunt flat top. See BRIEF.md for the full specification.
 //
 // part = "template" gives a thin flat plate with the same outline and stud holes
 // for a quick fit test on the car before printing the full cover.
